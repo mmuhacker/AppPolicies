@@ -11,7 +11,17 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>اتجاه القبلة</title>
 <style>
-  :root { --bg:#0b3d2e; --fg:#f4efe1; --gold:#d4af37; --ok:#3ddc84; }
+  :root {
+      --bg:#0b3d2e;
+      --fg:#f4efe1;
+      --gold:#d4af37;
+      --ok:#3ddc84;
+      --nbg: linear-gradient(45deg, #000000 0%, #121212 25%, #c2c2c2 50%, #121212 75%, #000000 100%);
+      --sts:
+    1px 1px 0 #000,
+    -1px -1px 0 #000,
+    1px -1px 0 #000,
+    -1px 1px 0 #000; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html, body { margin:0; height:100%; overflow:hidden; overscroll-behavior:none;
     background:var(--bg); color:var(--fg); touch-action:manipulation;
@@ -22,8 +32,8 @@
   body { position:fixed; top:0; left:0; width:100%; height:100vh; height:100dvh;
     display:grid; gap:8px; text-align:center;
     grid-template-columns:minmax(0,1fr);
-    grid-template-rows:auto minmax(0,1fr) auto;
-    grid-template-areas:"top" "stage" "side";
+    grid-template-rows:auto minmax(0,1fr) auto auto;
+    grid-template-areas:"top" "stage" "side" "foot";
     padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right))
             max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left)); }
 
@@ -51,10 +61,19 @@
   #l2, #l3 { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .help { font-size:.78rem; opacity:.7; max-width:320px; line-height:1.5; }
 
-  button { background:var(--gold); color:#222; border:0; border-radius:14px; padding:12px 28px;
-    font-size:1.1rem; font-weight:700; font-family:inherit; }
+  /* position:relative + overflow:hidden تحبس اللمعة داخل الزر نفسه */
+  button { position:relative; overflow:hidden;
+    background:var(--nbg); color:#fff; text-shadow:var(--sts); border:1.5px solid var(--gold);
+    border-radius:14px; padding:8px 18px; font-size:1.1rem; font-weight:700; font-family:inherit; }
+  button::before { content:''; position:absolute; top:0; bottom:0; right:0; width:50%; pointer-events:none;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.4),transparent);
+    transform:translateX(250%) skewX(-25deg);
+    animation:btn-shine 5s ease-in-out infinite; }
+
+  /* زر الترس: بدون إطار ولا لمعة */
   .icon { position:absolute; left:0; top:50%; transform:translateY(-50%); background:transparent;
-    color:inherit; padding:6px 8px; font-size:1.4rem; }
+    color:inherit; padding:6px 8px; font-size:1.4rem; border:0; text-shadow:none; overflow:visible; }
+  .icon::before { display:none; }
 
   #adj { position:fixed; left:50%; bottom:max(14px,env(safe-area-inset-bottom)); transform:translateX(-50%);
     z-index:10; width:min(92vw,340px); background:#0d4a38; border:1px solid var(--gold);
@@ -68,10 +87,61 @@
   /* الوضع الأفقي للشاشة: البوصلة بجانب المعلومات */
   @media (orientation:landscape) and (max-height:540px) {
     body { grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);
-      grid-template-rows:auto minmax(0,1fr);
-      grid-template-areas:"top top" "stage side"; }
+      grid-template-rows:auto minmax(0,1fr) auto;
+      grid-template-areas:"top top" "stage side" "foot foot"; }
     .side { align-self:center; }
   }
+footer {
+  text-align: center;
+  color: #fff;
+  font-size: 0.85em;
+  font-weight: bold;
+  border-radius: 25px;
+  padding: 8px;
+  background: linear-gradient(145deg, #D4AF37 0%, #1a1205 25%, #2c1f08 50%, #3d2a0a 75%, #D4AF37 100%) padding-box,
+              linear-gradient(90deg, #8a6200 0%, #F5F5F7 20%, #d4af37 40%, #fff 60%, #d4af37 80%, #8a6200 100%) border-box;
+  box-shadow: 0 0 0 1px #e8b84b inset, 0 4px 12px rgba(0, 0, 0, 0.5);
+  border-top: 2px solid var(--gold);
+  border-bottom: 5px solid #8a6200;
+  background: linear-gradient(145deg, #D4AF37 0%, #1a1205 25%, #2c1f08 50%, #3d2a0a 75%, #D4AF37 100%) padding-box,
+              linear-gradient(90deg, #8a6200 0%, #F5F5F7 20%, #d4af37 40%, #fff 60%, #d4af37 80%, #8a6200 100%) border-box;
+  box-shadow: 0 0 0 1px #e8b84b inset, 0 4px 12px rgba(0, 0, 0, 0.5);
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 90%;
+  margin: 0 auto;
+  justify-content: center;
+  grid-area: foot;
+}
+
+.footer-brand {
+  margin-top: 6px;
+  font-size: 1.5em;
+  font-weight: bold;
+  background: linear-gradient(135deg,
+    #f9e29c 0%, #b8860b 20%, #fff3c4 35%,
+    #8b6914 55%, #f5d576 75%, #7a5a0a 90%, #f9e29c 100%);
+  background-size: 200% auto;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  animation: shine 6s linear infinite;
+  animation-direction: reverse;
+  }
+@keyframes shine {
+  0%   { background-position: 0% center; }
+  100% { background-position: 200% center; }
+}
+@keyframes btn-shine {
+  0%   { transform:translateX(250%) skewX(-25deg); }
+  50%  { transform:translateX(-450%) skewX(-25deg); }
+  100% { transform:translateX(-450%) skewX(-25deg); }
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
 </style>
 </head>
 <body>
@@ -111,6 +181,8 @@
     <small>إن كان السهم ينحرف دائماً بنفس الزاوية عن القبلة الصحيحة، عدّل هنا حتى يتطابق مع تطبيق بوصلة موثوق.</small>
     <button id="close">إغلاق</button>
   </div>
+  <footer>تطوير: Muhannad Daher — C5_C3c<div class="footer-brand">Madarik Ai © 2026</div>
+      </footer>
 
 <script>
 const KAABA = { lat: 21.4225, lon: 39.8262 };
