@@ -13,24 +13,30 @@
 <style>
   :root { --bg:#0b3d2e; --fg:#f4efe1; --gold:#d4af37; --ok:#3ddc84; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { margin:0; height:100%; background:var(--bg); color:var(--fg);
+  html,body { margin:0; min-height:100%; background:var(--bg); color:var(--fg);
     font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif; }
-  body { display:flex; flex-direction:column; align-items:center; justify-content:center;
-    gap:20px; padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom); text-align:center; }
+  body { min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; gap:16px; text-align:center;
+    padding:max(12px,env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom)); }
   h1 { margin:0; font-size:1.4rem; color:var(--gold); }
-  .wrap { position:relative; width:min(80vw,340px); aspect-ratio:1; }
+  .wrap { position:relative; width:min(80vw,55vh,340px); aspect-ratio:1; }
   .dial { position:absolute; inset:0; border-radius:50%; border:3px solid var(--gold);
     background:radial-gradient(circle,#124d3b 0%,#0b3d2e 70%); transition:transform .08s linear; }
   .dial .n { position:absolute; top:6px; left:50%; transform:translateX(-50%); font-weight:700; color:#ff6b6b; }
   .marker { position:absolute; inset:0; }
   .marker span { position:absolute; top:-6px; left:50%; transform:translateX(-50%); font-size:2.2rem; }
-  .pointer { position:absolute; top:-14px; left:50%; width:0; height:0; transform:translateX(-50%);
+  .pointer { position:absolute; top:-14px; left:50%; width:0; height:0; transform:translateX(-50%); z-index:2;
     border-left:10px solid transparent; border-right:10px solid transparent; border-top:18px solid var(--fg); }
   .wrap.ok .dial { border-color:var(--ok); box-shadow:0 0 30px var(--ok); }
-  #info { font-size:1.05rem; min-height:3.2em; line-height:1.6; }
+  #info { font-size:1.05rem; min-height:4.8em; line-height:1.6; }
   button { background:var(--gold); color:#222; border:0; border-radius:14px; padding:14px 28px;
     font-size:1.1rem; font-weight:700; }
-  small { opacity:.7; max-width:320px; }
+  small { opacity:.7; max-width:320px; display:block; }
+  details { max-width:320px; font-size:.95rem; }
+  summary { opacity:.85; margin-bottom:8px; }
+  .row { display:flex; align-items:center; justify-content:center; gap:12px; margin-bottom:8px; }
+  .row button { padding:6px 16px; font-size:1.2rem; border-radius:10px; }
+  .row span { min-width:3.5em; }
 </style>
 </head>
 <body>
@@ -44,12 +50,25 @@
   </div>
   <div id="info">اضغط «ابدأ» للسماح بالموقع والبوصلة</div>
   <button id="start">ابدأ</button>
-  <small>ضع الجهاز أفقياً (مسطحاً)، وابتعد عن المعادن والمغناطيس. حرّك الجهاز على شكل 8 لمعايرة البوصلة.</small>
+
+  <details>
+    <summary>ضبط يدوي للدقة</summary>
+    <div class="row">
+      <button id="minus">−</button>
+      <span id="off">0°</span>
+      <button id="plus">+</button>
+      <button id="reset">إعادة</button>
+    </div>
+    <small>إن كان السهم ينحرف دائماً بنفس الزاوية عن القبلة الصحيحة، عدّل هنا حتى يتطابق مع تطبيق بوصلة موثوق.</small>
+  </details>
+
+  <small>يعمل والجوال مسطّحاً أو قائماً أمامك (في الوضع القائم يكون ظهر الجوال نحو الأمام). ابتعد عن المعادن والمغناطيس، وحرّك الجوال على شكل 8 لمعايرة البوصلة.</small>
 
 <script>
 const KAABA = { lat: 21.4225, lon: 39.8262 };
 const rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
 const norm = a => (a % 360 + 360) % 360;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 function qiblaBearing(lat, lon) {
   const p1 = rad(lat), p2 = rad(KAABA.lat), dl = rad(KAABA.lon - lon);
@@ -63,41 +82,99 @@ function distanceKm(lat, lon) {
   return 2 * R * Math.asin(Math.sqrt(a));
 }
 
+// ==MATH-START==
+// زاوية دوران الشاشة (0 عمودي، 90/270 أفقي)
+function screenAngle() {
+  let a = 0;
+  if (screen.orientation && typeof screen.orientation.angle === 'number') a = screen.orientation.angle;
+  else if (typeof window.orientation === 'number') a = window.orientation;
+  return norm(a);
+}
+// ميلان الجوال عن الوضع المسطّح: 0 = مسطّح، 90 = قائم
+function tiltFrom(beta, gamma) {
+  return deg(Math.acos(clamp(Math.abs(Math.cos(rad(beta)) * Math.cos(rad(gamma))), 0, 1)));
+}
+// دمج الاتجاهين: مسطّح (أعلى الشاشة) وقائم (ظهر الجوال) حسب الميلان
+function blendHeading(hFlat, hUp, tilt) {
+  hFlat = norm(hFlat + screenAngle());
+  const wf = clamp((60 - tilt) / 30, 0, 1), wu = 1 - wf;
+  const x = wf * Math.sin(rad(hFlat)) + wu * Math.sin(rad(hUp));
+  const y = wf * Math.cos(rad(hFlat)) + wu * Math.cos(rad(hUp));
+  return { h: norm(deg(Math.atan2(x, y))), tilt };
+}
+// أندرويد: اتجاه من زوايا alpha/beta/gamma مع تعويض الميلان
+function headingFromEuler(alpha, beta, gamma) {
+  const a = rad(alpha), b = rad(beta), g = rad(gamma);
+  const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cg = Math.cos(g), sg = Math.sin(g);
+  const topE = -sa * cb, topN = ca * cb;                               // أعلى الشاشة
+  const backE = -(ca * sg + sa * sb * cg), backN = -(sa * sg - ca * sb * cg); // ظهر الجوال
+  return blendHeading(deg(Math.atan2(topE, topN)), deg(Math.atan2(backE, backN)), tiltFrom(beta, gamma));
+}
+// ==MATH-END==
+
 const $ = id => document.getElementById(id);
-let qibla = null, heading = null, smooth = null, dist = 0, vibrated = false;
+let qibla = null, heading = null, smooth = null, dist = 0, vibrated = false, lastTilt = 0, dialAcc = 0;
+let offset = 0;
+try { offset = parseInt(localStorage.getItem('qibla_offset') || '0', 10) || 0; } catch (e) {}
+$('off').textContent = offset + '°';
+
+function modeText(t) { return t < 35 ? 'مسطّح' : t > 55 ? 'قائم' : 'مائل'; }
+
+function setDial(h) {
+  const d = ((-h - dialAcc) % 360 + 540) % 360 - 180;   // أقصر دوران لتجنب اللفّة الكاملة
+  dialAcc += d;
+  $('dial').style.transform = `rotate(${dialAcc}deg)`;
+}
 
 function render() {
   if (qibla === null) return;
   $('marker').style.transform = `rotate(${qibla}deg)`;
   let txt = `زاوية القبلة: ${qibla.toFixed(1)}° من الشمال<br>المسافة إلى الكعبة: ${Math.round(dist).toLocaleString('ar')} كم`;
   if (heading !== null) {
-    $('dial').style.transform = `rotate(${-heading}deg)`;
+    setDial(heading);
     const diff = Math.abs(((qibla - heading + 540) % 360) - 180);
     const ok = diff < 4;
     $('wrap').classList.toggle('ok', ok);
     if (ok && !vibrated && navigator.vibrate) { navigator.vibrate(60); vibrated = true; }
     if (!ok) vibrated = false;
+    txt += `<br>اتجاه الجهاز: ${Math.round(heading)}° · الوضع: ${modeText(lastTilt)}`;
   }
   $('info').innerHTML = txt;
 }
 
 function onOrient(e) {
-  let h = null;
-  if (typeof e.webkitCompassHeading === 'number') h = e.webkitCompassHeading;   // iOS
-  else if (e.absolute && e.alpha !== null) h = norm(360 - e.alpha);              // Android
-  if (h === null) return;
-  if (smooth === null) smooth = h;
+  const hasAngles = typeof e.beta === 'number' && typeof e.gamma === 'number';
+  let r = null;
+  if (typeof e.webkitCompassHeading === 'number') {                       // iOS
+    const tilt = hasAngles ? tiltFrom(e.beta, e.gamma) : 0;
+    r = blendHeading(e.webkitCompassHeading, e.webkitCompassHeading, tilt);
+  } else if (e.absolute === true && typeof e.alpha === 'number' && hasAngles) { // Android
+    r = headingFromEuler(e.alpha, e.beta, e.gamma);
+  }
+  if (!r) return;
+  if (smooth === null) smooth = r.h;
   else {
-    const d = ((h - smooth + 540) % 360) - 180;
+    const d = ((r.h - smooth + 540) % 360) - 180;
     smooth = norm(smooth + d * 0.25);
   }
-  heading = smooth;
+  heading = norm(smooth + offset);
+  lastTilt = r.tilt;
   render();
 }
 
+function setOffset(v) {
+  offset = clamp(v, -90, 90);
+  try { localStorage.setItem('qibla_offset', String(offset)); } catch (e) {}
+  $('off').textContent = offset + '°';
+  if (smooth !== null) heading = norm(smooth + offset);
+  render();
+}
+$('minus').addEventListener('click', () => setOffset(offset - 2));
+$('plus').addEventListener('click', () => setOffset(offset + 2));
+$('reset').addEventListener('click', () => setOffset(0));
+
 async function start() {
   $('info').textContent = 'جارٍ تحديد موقعك...';
-  // iOS requires permission from a user gesture
   if (typeof DeviceOrientationEvent !== 'undefined' &&
       typeof DeviceOrientationEvent.requestPermission === 'function') {
     try {
@@ -123,7 +200,9 @@ async function start() {
 }
 $('start').addEventListener('click', start);
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
+}
 </script>
 </body>
 </html>
