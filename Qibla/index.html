@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b3d2e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,46 +13,95 @@
 <style>
   :root { --bg:#0b3d2e; --fg:#f4efe1; --gold:#d4af37; --ok:#3ddc84; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { margin:0; min-height:100%; background:var(--bg); color:var(--fg);
+  html, body { margin:0; height:100%; overflow:hidden; overscroll-behavior:none;
+    background:var(--bg); color:var(--fg); touch-action:manipulation;
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
     font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif; }
-  body { min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; align-items:center;
-    justify-content:center; gap:16px; text-align:center;
-    padding:max(12px,env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom)); }
-  h1 { margin:0; font-size:1.4rem; color:var(--gold); }
-  .wrap { position:relative; width:min(80vw,55vh,340px); aspect-ratio:1; }
+
+  /* الصفحة بحجم الشاشة بالضبط ولا تتحرك أو تُمرَّر */
+  body { position:fixed; top:0; left:0; width:100%; height:100vh; height:100dvh;
+    display:grid; gap:8px; text-align:center;
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto minmax(0,1fr) auto;
+    grid-template-areas:"top" "stage" "side";
+    padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right))
+            max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left)); }
+
+  .top { grid-area:top; position:relative; display:flex; align-items:center; justify-content:center; min-height:40px; }
+  h1 { margin:0; font-size:1.3rem; color:var(--gold); }
+
+  /* منطقة البوصلة تأخذ كل المساحة المتبقية، والبوصلة تتمركز فيها */
+  .stage { grid-area:stage; container-type:size; display:grid; place-items:center; min-width:0; min-height:0; overflow:hidden; }
+  .wrap { position:relative; width:min(76vw,40vh); aspect-ratio:1; }
+  @supports (width:1cqw) {
+    .wrap { width:min(calc(min(100cqw,100cqh) * .84), 420px); }
+  }
   .dial { position:absolute; inset:0; border-radius:50%; border:3px solid var(--gold);
     background:radial-gradient(circle,#124d3b 0%,#0b3d2e 70%); transition:transform .08s linear; }
   .dial .n { position:absolute; top:6px; left:50%; transform:translateX(-50%); font-weight:700; color:#ff6b6b; }
   .marker { position:absolute; inset:0; }
-  .marker span { position:absolute; top:-6px; left:50%; transform:translateX(-50%); font-size:2.2rem; }
+  .marker span { position:absolute; top:-6px; left:50%; transform:translateX(-50%); font-size:2.2rem; line-height:1; }
   .pointer { position:absolute; top:-14px; left:50%; width:0; height:0; transform:translateX(-50%); z-index:2;
     border-left:10px solid transparent; border-right:10px solid transparent; border-top:18px solid var(--fg); }
-  .wrap.ok .dial { border-color:var(--ok); box-shadow:0 0 30px var(--ok); }
-  #info { font-size:1.05rem; min-height:4.8em; line-height:1.6; }
-  button { background:var(--gold); color:#222; border:0; border-radius:14px; padding:14px 28px;
-    font-size:1.1rem; font-weight:700; }
-  small { opacity:.7; max-width:320px; display:block; }
-  details { max-width:320px; font-size:.95rem; }
-  summary { opacity:.85; margin-bottom:8px; }
-  .row { display:flex; align-items:center; justify-content:center; gap:12px; margin-bottom:8px; }
-  .row button { padding:6px 16px; font-size:1.2rem; border-radius:10px; }
-  .row span { min-width:3.5em; }
+  .wrap.ok .dial { border-color:var(--ok); box-shadow:0 0 16px var(--ok); }
+
+  .side { grid-area:side; display:flex; flex-direction:column; align-items:center; gap:10px; min-width:0; }
+  .info { width:100%; font-size:1rem; line-height:1.6; min-height:4.8em; font-variant-numeric:tabular-nums; }
+  .info div { min-height:1.6em; }
+  #l2, #l3 { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .help { font-size:.78rem; opacity:.7; max-width:320px; line-height:1.5; }
+
+  button { background:var(--gold); color:#222; border:0; border-radius:14px; padding:12px 28px;
+    font-size:1.1rem; font-weight:700; font-family:inherit; }
+  .icon { position:absolute; left:0; top:50%; transform:translateY(-50%); background:transparent;
+    color:inherit; padding:6px 8px; font-size:1.4rem; }
+
+  #adj { position:fixed; left:50%; bottom:max(14px,env(safe-area-inset-bottom)); transform:translateX(-50%);
+    z-index:10; width:min(92vw,340px); background:#0d4a38; border:1px solid var(--gold);
+    border-radius:16px; padding:14px 16px; box-shadow:0 8px 30px #000a; font-size:.95rem; }
+  #adj[hidden] { display:none; }
+  #adj .row { display:flex; align-items:center; justify-content:center; gap:12px; margin:10px 0; }
+  #adj .row button { padding:6px 16px; font-size:1.2rem; border-radius:10px; }
+  #adj .row span { min-width:3.5em; font-variant-numeric:tabular-nums; }
+  #adj small { display:block; opacity:.75; line-height:1.5; margin-bottom:10px; }
+
+  /* الوضع الأفقي للشاشة: البوصلة بجانب المعلومات */
+  @media (orientation:landscape) and (max-height:540px) {
+    body { grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);
+      grid-template-rows:auto minmax(0,1fr);
+      grid-template-areas:"top top" "stage side"; }
+    .side { align-self:center; }
+  }
 </style>
 </head>
 <body>
-  <h1>🕋 اتجاه القبلة</h1>
-  <div class="wrap" id="wrap">
-    <div class="pointer"></div>
-    <div class="dial" id="dial">
-      <div class="n">N</div>
-      <div class="marker" id="marker"><span>🕋</span></div>
-    </div>
-  </div>
-  <div id="info">اضغط «ابدأ» للسماح بالموقع والبوصلة</div>
-  <button id="start">ابدأ</button>
+  <header class="top">
+    <h1>🕋 اتجاه القبلة</h1>
+    <button id="gear" class="icon" aria-label="ضبط الدقة">⚙️</button>
+  </header>
 
-  <details>
-    <summary>ضبط يدوي للدقة</summary>
+  <main class="stage">
+    <div class="wrap" id="wrap">
+      <div class="pointer"></div>
+      <div class="dial" id="dial">
+        <div class="n">N</div>
+        <div class="marker" id="marker"><span>🕋</span></div>
+      </div>
+    </div>
+  </main>
+
+  <section class="side">
+    <div class="info">
+      <div id="l1">اضغط «ابدأ» للسماح بالموقع والبوصلة</div>
+      <div id="l2"></div>
+      <div id="l3"></div>
+    </div>
+    <button id="start">ابدأ</button>
+    <small class="help">اجعل الجوال مسطّحاً أو قائماً (ظهره للأمام)، وحرّكه على شكل 8 للمعايرة.</small>
+  </section>
+
+  <div id="adj" hidden>
+    <strong>ضبط يدوي للدقة</strong>
     <div class="row">
       <button id="minus">−</button>
       <span id="off">0°</span>
@@ -60,9 +109,8 @@
       <button id="reset">إعادة</button>
     </div>
     <small>إن كان السهم ينحرف دائماً بنفس الزاوية عن القبلة الصحيحة، عدّل هنا حتى يتطابق مع تطبيق بوصلة موثوق.</small>
-  </details>
-
-  <small>يعمل والجوال مسطّحاً أو قائماً أمامك (في الوضع القائم يكون ظهر الجوال نحو الأمام). ابتعد عن المعادن والمغناطيس، وحرّك الجوال على شكل 8 لمعايرة البوصلة.</small>
+    <button id="close">إغلاق</button>
+  </div>
 
 <script>
 const KAABA = { lat: 21.4225, lon: 39.8262 };
@@ -113,12 +161,13 @@ function headingFromEuler(alpha, beta, gamma) {
 // ==MATH-END==
 
 const $ = id => document.getElementById(id);
-let qibla = null, heading = null, smooth = null, dist = 0, vibrated = false, lastTilt = 0, dialAcc = 0;
+let qibla = null, heading = null, smooth = null, dist = 0, vibrated = false, lastTilt = 0, dialAcc = 0, noCompass = false;
 let offset = 0;
 try { offset = parseInt(localStorage.getItem('qibla_offset') || '0', 10) || 0; } catch (e) {}
 $('off').textContent = offset + '°';
 
 function modeText(t) { return t < 35 ? 'مسطّح' : t > 55 ? 'قائم' : 'مائل'; }
+function msg(t) { $('l1').textContent = t; $('l2').textContent = ''; $('l3').textContent = ''; }
 
 function setDial(h) {
   const d = ((-h - dialAcc) % 360 + 540) % 360 - 180;   // أقصر دوران لتجنب اللفّة الكاملة
@@ -129,7 +178,8 @@ function setDial(h) {
 function render() {
   if (qibla === null) return;
   $('marker').style.transform = `rotate(${qibla}deg)`;
-  let txt = `زاوية القبلة: ${qibla.toFixed(1)}° من الشمال<br>المسافة إلى الكعبة: ${Math.round(dist).toLocaleString('ar')} كم`;
+  $('l1').textContent = `زاوية القبلة: ${qibla.toFixed(1)}° من الشمال`;
+  $('l2').textContent = `المسافة إلى الكعبة: ${Math.round(dist).toLocaleString('ar')} كم`;
   if (heading !== null) {
     setDial(heading);
     const diff = Math.abs(((qibla - heading + 540) % 360) - 180);
@@ -137,9 +187,10 @@ function render() {
     $('wrap').classList.toggle('ok', ok);
     if (ok && !vibrated && navigator.vibrate) { navigator.vibrate(60); vibrated = true; }
     if (!ok) vibrated = false;
-    txt += `<br>اتجاه الجهاز: ${Math.round(heading)}° · الوضع: ${modeText(lastTilt)}`;
+    $('l3').textContent = `الجهاز: ${Math.round(heading)}° · ${modeText(lastTilt)}`;
+  } else {
+    $('l3').textContent = noCompass ? '⚠️ لا توجد بيانات بوصلة في هذا الجهاز/المتصفح.' : '';
   }
-  $('info').innerHTML = txt;
 }
 
 function onOrient(e) {
@@ -172,30 +223,31 @@ function setOffset(v) {
 $('minus').addEventListener('click', () => setOffset(offset - 2));
 $('plus').addEventListener('click', () => setOffset(offset + 2));
 $('reset').addEventListener('click', () => setOffset(0));
+$('gear').addEventListener('click', () => { $('adj').hidden = !$('adj').hidden; });
+$('close').addEventListener('click', () => { $('adj').hidden = true; });
 
 async function start() {
-  $('info').textContent = 'جارٍ تحديد موقعك...';
+  msg('جارٍ تحديد موقعك...');
   if (typeof DeviceOrientationEvent !== 'undefined' &&
       typeof DeviceOrientationEvent.requestPermission === 'function') {
     try {
       const r = await DeviceOrientationEvent.requestPermission();
-      if (r !== 'granted') $('info').textContent = 'تم رفض إذن البوصلة، سيظهر الاتجاه الرقمي فقط.';
+      if (r !== 'granted') msg('تم رفض إذن البوصلة، سيظهر الاتجاه الرقمي فقط.');
     } catch (e) {}
   }
   window.addEventListener('deviceorientationabsolute', onOrient, true);
   window.addEventListener('deviceorientation', onOrient, true);
 
-  if (!navigator.geolocation) { $('info').textContent = 'المتصفح لا يدعم تحديد الموقع.'; return; }
+  if (!navigator.geolocation) { msg('المتصفح لا يدعم تحديد الموقع.'); return; }
   navigator.geolocation.getCurrentPosition(pos => {
     const { latitude, longitude } = pos.coords;
     qibla = qiblaBearing(latitude, longitude);
     dist = distanceKm(latitude, longitude);
     $('start').style.display = 'none';
     render();
-    setTimeout(() => { if (heading === null)
-      $('info').innerHTML += '<br>⚠️ لا توجد بيانات بوصلة في هذا الجهاز/المتصفح.'; }, 2500);
+    setTimeout(() => { if (heading === null) { noCompass = true; render(); } }, 2500);
   }, err => {
-    $('info').textContent = 'تعذّر الحصول على الموقع. فعّل GPS وأعطِ الإذن للموقع.';
+    msg('تعذّر الحصول على الموقع. فعّل GPS وأعطِ الإذن للموقع.');
   }, { enableHighAccuracy: true, timeout: 15000 });
 }
 $('start').addEventListener('click', start);
