@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مكتبة مدارك</title>
+<meta name="claude:search" content="رف كتب تفاعلي ثلاثي الأبعاد بالعربية عن الأمن السيبراني في تسعة مجلدات على ثلاثة رفوف عن الأمن والهندسة الاجتماعية والذكاء الاصطناعي وTermux والبرمجة. يسحب القارئ مجلداً من الرف ويقلّب صفحاته المصوّرة من اليمين إلى اليسار. An interactive 3D Arabic book about cybersecurity.">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@600;800&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#1c1530;color:#f1ead8;font-family:Cairo,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+header{position:fixed;top:0;inset-inline:0;padding:14px 12px 6px;text-align:center;pointer-events:none;background:rgba(20,15,34,.88)}
+h1{margin:0;font-size:18px;color:#d4af37} #status{margin:2px 0 0;font-size:13px;color:#c9c2ae}
+nav{position:fixed;bottom:0;inset-inline:0;padding:8px 8px 14px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+nav button{font-size:13px;padding:6px 10px}
+#shelfNav select{width:min(280px,90%)}
+
+button,select{font:600 14px Cairo,sans-serif;background:#271d42;color:#d4af37;border:1px solid #d4af37;border-radius:10px;padding:8px 14px;min-height:42px;max-width:100%}
+button:focus-visible,select:focus-visible{outline:3px solid #f1ead8}
+button:disabled{opacity:.4}[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="رف الكتب"></canvas>
+<header><h1>مكتبة مدارك</h1><p id="status">اضغط على مجلد لسحبه من الرف</p></header>
+<nav id="shelfNav" aria-label="المجلدات"></nav>
+<nav id="readNav" aria-label="القراءة" hidden>
+<button id="prev">→ السابق</button><button id="next">التالي ←</button>
+<select id="toc" aria-label="المحتويات"></select>
+<button id="zoom">الصفحتان</button><select id="vol" aria-label="المجلد"></select><button id="close">✕ إغلاق</button>
+</nav>
+<div class="sr" id="live" aria-live="polite"></div>
+<script>
+'use strict';
+const V=(t,c,s)=>({t,c,s});
+const VOLS=[
+V('أساسيات الأمن','#1f5c66',[
+['ما هو الأمن السيبراني؟','shield',['هو حماية الأجهزة والشبكات والبيانات من الوصول غير المصرّح به ومن التلف والتعطيل.','يشمل الناس والإجراءات والتقنية معاً، وأضعف حلقة منها تحدد قوة الحماية كلها.'],'الأمن عملية مستمرة وليس منتجاً يُشترى مرة واحدة.'],
+['ثلاثية الحماية CIA','triad',['السرية: لا يطّلع على المعلومة إلا من يحق له.','السلامة: لا تتغير المعلومة دون إذن، وإن تغيرت نكتشف ذلك.','التوافر: تبقى الخدمة والبيانات متاحة وقت الحاجة.'],'كل هجوم يمسّ ركناً واحداً على الأقل من الثلاثة.'],
+['كلمات المرور والمصادقة','key',['الطول أهم من التعقيد: عبارة من عدة كلمات أقوى وأسهل حفظاً.','لا تكرر كلمة المرور بين المواقع، واستعمل مدير كلمات مرور.','فعّل المصادقة متعددة العوامل، ومفاتيح المرور (Passkeys) حيث تتوفر.'],'تطبيق المصادقة أو المفتاح المادي أقوى من رسائل SMS.'],
+['التشفير','lock',['يحوّل البيانات إلى صورة لا تُقرأ إلا بالمفتاح.','المتماثل: مفتاح واحد للتشفير والفك، مثل AES.','غير المتماثل: مفتاح عام ومفتاح خاص، مثل RSA وECC.','التجزئة (Hash) باتجاه واحد وتُستخدم للتحقق، وليست تشفيراً.'],'قفل HTTPS يعني اتصالاً مشفّراً، لا موقعاً موثوقاً.'],
+['الأخلاقيات وطريق التعلّم','path',['لا تختبر أي نظام إلا بإذن مكتوب وضمن نطاق محدد.','ابدأ بالشبكات ولينكس والبرمجة، ثم تدرّب في مختبرات مخصصة.','مجالات العمل: مركز العمليات، واختبار الاختراق، والتحليل الجنائي.'],'المعرفة أمانة: استعملها للحماية.']]),
+V('التهديدات والدفاع','#7a2e2e',[
+['البرمجيات الخبيثة','bug',['الفيروس يلتصق بملف، والدودة تنتشر وحدها عبر الشبكة.','حصان طروادة يبدو برنامجاً نافعاً ويخفي غرضاً آخر.','برامج التجسس تراقبك، وبرامج الفدية تشفّر ملفاتك وتطلب المال.'],'حمّل التطبيقات من مصادر رسمية وراجع أذوناتها.'],
+['هجمات الشبكات','net',['الرجل في الوسط: طرف يعترض الاتصال بينك وبين الخدمة.','حجب الخدمة الموزّع (DDoS): سيل طلبات من أجهزة كثيرة يعطّل الخدمة.','الشبكات المفتوحة المزيفة تغري المستخدمين بالاتصال بها.'],'غيّر كلمة مرور الراوتر الافتراضية وحدّث برنامجه.'],
+['ثغرات تطبيقات الويب','code',['الحقن (SQL Injection): مدخلات تتحول إلى أوامر في قاعدة البيانات.','XSS: تشغيل نص برمجي في متصفح الزائر.','خلل التحكم بالوصول: مستخدم يرى ما ليس له.','الوقاية: استعلامات مُعلَّمة، وترميز المخرجات، وفحص الصلاحيات في الخادم.'],'مرجع مهم: قائمة OWASP Top 10.'],
+['الدفاع متعدد الطبقات','wall',['لا تعتمد على حاجز واحد: جدار ناري، وتحديثات، ومراقبة.','أقل صلاحية: يأخذ كل حساب ما يحتاجه فقط.','انعدام الثقة (Zero Trust): تحقق من كل طلب ولو جاء من الداخل.'],'التحديث المبكر يغلق ثغرات معروفة قبل استغلالها.'],
+['النسخ والاستجابة للحوادث','backup',['قاعدة \u20663-2-1\u2069: ثلاث نسخ، على وسيطين مختلفين، وإحداها خارج المكان.','جرّب استرجاع النسخة، فالنسخة غير المختبرة قد لا تعمل.','عند الحادث: اعزل الجهاز، وغيّر كلمات المرور من جهاز سليم، ووثّق، ثم أبلغ.'],'الخطة المكتوبة قبل الحادث توفر ساعات ثمينة.'],
+['تأمين هاتفك','phone',['استعمل قفل شاشة قوياً، وحدّث النظام والتطبيقات.','راجع الأذونات: الكاميرا والميكروفون والموقع وإمكانية الوصول.','فعّل ميزة العثور على الجهاز، وقفل شريحة SIM برمز.'],'إذن «إمكانية الوصول» قوي جداً، فلا تمنحه إلا لما تثق به.']]),
+V('الهندسة الاجتماعية','#3d4a2a',[
+['ما هي الهندسة الاجتماعية؟','chat',['خداع الإنسان ليكشف معلومة أو ينفذ فعلاً يضرّه، بدل اختراق الجهاز.','تستغل الثقة والخوف والاستعجال والفضول والرغبة في المساعدة.','قد تأتي برسالة أو مكالمة أو لقاء مباشر.'],'أقوى جدار ناري لا يمنع موظفاً من إعطاء كلمة المرور.'],
+['التصيّد الاحتيالي','hook',['رسالة تنتحل جهة تعرفها لتدفعك إلى كشف بياناتك أو فتح ملف.','علاماته: استعجال أو تخويف، ورابط لا يطابق الجهة، وطلب رمز التحقق.','صور منه: التصيد الصوتي، ورسائل SMS، ورموز QR.'],'لا تعطِ رمز التحقق لأحد، مهما كانت القصة.'],
+['أساليب شائعة','flow',['انتحال الشخصية بقصة مختلقة، كموظف دعم فني.','الطُّعم: ذاكرة USB متروكة أو هدية مغرية.','التتبع: الدخول خلف موظف إلى مكان محمي.'],'القصة المقنعة لا تعني أنها صحيحة.',['بحث','ثقة','طلب','استغلال']],
+['كيف تحمي نفسك؟','shield',['توقّف قبل أن تستجيب لأي طلب مستعجل.','تحقق من الجهة عبر قناة تعرفها أنت، لا التي أرسلت الطلب.','قلّل ما تنشره عن نفسك وعملك، وأبلغ عن المحاولات.'],'قول «سأتصل بك لاحقاً» يحميك كثيراً.']]),
+V('الذكاء الاصطناعي','#2f4d8a',[
+['ما هو الذكاء الاصطناعي؟','ai',['أنظمة تؤدي مهاماً تحتاج عادة إلى ذكاء بشري، كفهم اللغة والصور.','تعلّم الآلة فرع منه: يتعلم من الأمثلة بدل القواعد المكتوبة.','التعلم العميق يستعمل شبكات عصبية ذات طبقات كثيرة.'],'النموذج يعكس بياناته، بما فيها من أخطاء وتحيّز.'],
+['كيف يتعلّم النموذج؟','flow',['نجمع البيانات وننظفها، ثم ندرّب النموذج عليها.','نقيّمه على بيانات لم يرها من قبل.','ننشره ثم نراقب أداءه ونحدّثه.'],'حفظ بيانات التدريب بدل فهم النمط يسمى فرط التخصيص.',['البيانات','التدريب','التقييم','النشر']],
+['النماذج اللغوية','chat',['تتنبأ بالرمز التالي (Token) اعتماداً على السياق.','صياغة طلب واضح مع أمثلة تحسّن النتيجة.','قد تكتب معلومة خاطئة بثقة، وهذا يسمى الهلوسة.'],'تحقق من الأرقام والمصادر قبل الاعتماد عليها.'],
+['أمن الذكاء الاصطناعي','shield',['حقن التعليمات: نص خبيث يغيّر سلوك المساعد.','التزييف العميق يقلّد الأصوات والوجوه.','لا تلصق كلمات مرور أو بيانات حساسة في أدوات لا تثق بها.'],'تأكد من الطلبات المالية بمكالمة على رقم تعرفه.']]),
+V('Termux ولينكس','#1f6b45',[
+['ما هو Termux الأشباح؟','phone',['بيئة سطر أوامر لينكس تعمل على أندرويد دون روت.','ثبّته من منتدى الأشباح الإفتراضية أو من صفحة المشروع الرسمية على GitHub.','لا يحتاج للأمر termux-setup-storage لأن إذن الوصول إلى ملفاتك يتم طلبه عند فتح التطبيق لأول مرة.'],'هاتفك وحده يكفي لتبدأ التعلّم.'],
+['أوامر التنقل والملفات','term',['pwd يعرض مكانك الحالي، وls يعرض المحتويات.','cd للانتقال، وmkdir لإنشاء مجلد.','cp للنسخ، وmv للنقل، وrm للحذف.'],'الأمر rm لا يضع الملف في سلة محذوفات.',['$ pwd','$ ls -la','$ mkdir lab','$ cd lab']],
+['الصلاحيات والبحث','term',['لكل ملف صلاحيات قراءة r وكتابة w وتنفيذ x.','chmod +x يجعل السكربت قابلاً للتنفيذ.','grep يبحث عن نص داخل الملفات.'],'اقرأ السكربت قبل أن تشغّله.',['$ chmod +x madarik.sh','$ ./madarik.sh','$ grep -r "todo" .','$ man grep']],
+['إدارة الحزم','term',['pkg update ثم pkg upgrade لتحديث الحزم.','pkg install لتثبيت أداة مثل git وpython.','استعمل أدوات الفحص على أجهزتك وشبكتك فقط.'],'حدّث قبل التثبيت تتجنب أخطاء كثيرة.',['$ pkg update','$ pkg upgrade','$ pkg install git','$ pkg install python']]]),
+V('البرمجة','#8a4f1f',[
+['أساسيات البرمجة','flow',['المتغير يحفظ قيمة، والشرط يختار بين طريقين.','الحلقة تكرر العمل، والدالة تجمعه تحت اسم واحد.','قسّم المشكلة إلى خطوات صغيرة قبل الكتابة.'],'اقرأ رسالة الخطأ كاملة، ففيها غالباً الحل.',['فكّر','اكتب','اختبر','صحّح']],
+['بداية مع Python','term',['لغة سهلة القراءة ومناسبة للمبتدئين.','المسافات في أول السطر جزء من بنية الكود.','تصلح للأتمتة وتحليل البيانات وخوادم الويب.'],'اكتب برامج صغيرة كل يوم.',['names = ["A","B"]','for n in names:','    print("Hi", n)','# Hi A  Hi B']],
+['تقنيات الويب','wall3',['HTML يبني هيكل الصفحة.','CSS يحدد الشكل والألوان.','JavaScript يضيف التفاعل.'],'لا تثق بمدخلات المستخدم: تحقق منها في الخادم.'],
+['Git وGitHub','term',['Git يحفظ تاريخ مشروعك خطوة بخطوة.','commit لقطة للتغييرات، وbranch مسار منفصل.','GitHub يستضيف المستودع ويسهّل التعاون.'],'لا ترفع المفاتيح السرية إلى المستودع.',['$ git init','$ git add .','$ git commit -m "v1"','$ git push']]]),
+V('تطوير التطبيقات','#7a2f63',[
+['بنية تطبيق أندرويد','phone',['ملف AndroidManifest يعرّف التطبيق وأذوناته.','الشاشة تسمى Activity، والتصميم في ملفات XML أو Compose.','الملف الناتج APK، أو AAB للنشر في المتجر.'],'ابدأ بشاشة واحدة تعمل، ثم أضف.'],
+['تطبيقات WebView','code',['تعرض صفحة ويب داخل التطبيق.','فعّل JavaScript فقط عند الحاجة.','لا تعرّض دوال التطبيق لصفحات لا تتحكم بها.'],'استعمل HTTPS دائماً، ولا تتجاوز أخطاء الشهادات.'],
+['التطوير الآمن','lock',['لا تضع مفاتيح API داخل التطبيق، فيمكن استخراجها.','اطلب أقل عدد من الأذونات.','احفظ البيانات الحساسة مشفّرة بمساعدة Android Keystore.'],'كل ما في التطبيق يمكن لغيرك قراءته.'],
+['التوقيع والنشر','flow',['وقّع التطبيق بمفتاحك قبل توزيعه.','احتفظ بنسخة آمنة من ملف المفتاح.','اختبر على أجهزة وإصدارات مختلفة، ثم انشر وتابع الأعطال.'],'ضياع مفتاح التوقيع قد يمنعك من تحديث تطبيقك.',['ابنِ','وقّع','اختبر','انشر']]]),
+V('الهندسة العكسية','#4b3a8c',[
+['ما هي الهندسة العكسية؟','search',['فهم طريقة عمل برنامج من ناتجه، دون امتلاك شيفرته الأصلية.','تُستخدم في تحليل البرمجيات الخبيثة وفحص الثغرات والتوافق.','التحليل الثابت يقرأ الملف، والديناميكي يراقبه وهو يعمل.'],'حلّل ما تملكه أو ما لديك إذن مكتوب بتحليله.'],
+['ما داخل ملف APK؟','flow',['الملف أرشيف يضم الكود والموارد وملف التعريف.','classes.dex يحوي الكود الذي ينفذه أندرويد.','مجلد lib يحوي المكتبات الأصلية المكتوبة بلغات مثل C.'],'التوقيع يتغير إذا أعيد بناء التطبيق بعد تعديله.',['APK','DEX','Smali','Java']],
+['أدوات التحليل','term',['jadx يعرض كود DEX بصيغة قريبة من Java.','Apktool يفك الموارد وكود Smali.','Ghidra لتحليل المكتبات الأصلية.'],'ابدأ بتطبيق كتبته بنفسك وقارن الناتج بالأصل.',['$ jadx -d out madarik.apk','$ apktool d madari.apk','$ unzip -l madarik.apk','$ strings lib.so']],
+['حماية تطبيقك','lock',['التعتيم بأداة R8 يصعّب القراءة ولا يمنعها.','لا تخزّن الأسرار داخل التطبيق.','نفّذ التحقق المهم في الخادم.'],'افترض أن المحلل سيقرأ كل ما في جهاز المستخدم.']]),
+V('مختبر التحليل','#2b6e78',[
+['بناء مختبر آمن','wall',['افصل جهاز التحليل عن بياناتك وحساباتك الشخصية.','استعمل جهازاً وهمياً (Emulator) أو جهازاً احتياطياً.','خذ لقطة للحالة قبل تشغيل أي عينة.'],'لا تشغّل عينة مشبوهة على هاتفك اليومي.'],
+['خطوات التحليل','flow',['اجمع المعلومات الأولية: الاسم والحجم وبصمة الملف.','اقرأ الأذونات والنصوص، ثم راقب السلوك.','دوّن كل ملاحظة مع دليلها.'],'البصمة (SHA-256) تثبت أنك تتحدث عن الملف نفسه.',['بصمة','قراءة','مراقبة','تقرير']],
+['قراءة Smali','term',['Smali تمثيل نصي لتعليمات DEX.','السجلات تبدأ بالحرف v للمحلية وp للمعاملات.','invoke تعني استدعاء دالة.'],'افهم منطق الدالة قبل تفاصيل كل سطر.',['const/4 v0, 0x1','if-eqz v0, :end','invoke-virtual {p0}','return-void']],
+['تدريبات قانونية','flow',['تحديات CrackMe المصممة للتعلم.','تطبيقات ضعيفة عمداً مثل InsecureBankv2 وDIVA.','منافسات CTF بفئة الهندسة العكسية.'],'التعلّم لا يبرر كسر حماية برامج الآخرين.',['CrackMe','DIVA','CTF','توثيق']]])];
+const OWNER=['بيانات مالك المكتبة','owner',['اسم المالك: \u2066Muhannad Daher\u2069','معرّف واتساب: \u2066@C5_C3c\u2069','حساب GitHub: \u2066mmuhacker\u2069'],'مكتبة مدارك · مدارك AI'];
+VOLS[0].s.unshift(OWNER);
+const cv=document.getElementById('c'),gl=cv.getContext('webgl2',{antialias:true});
+const $=id=>document.getElementById(id);
+if(!gl){$('status').textContent='هذا المتصفح لا يدعم WebGL2';throw new Error('no webgl2')}
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function sh(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s}
+const prog=gl.createProgram();
+gl.attachShader(prog,sh(gl.VERTEX_SHADER,`#version 300 es
+in vec3 p;in vec3 n;in vec2 t;uniform mat4 P;out vec3 vn;out vec2 vt;
+void main(){vn=n;vt=t;gl_Position=P*vec4(p,1.);}`));
+gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,`#version 300 es
+precision highp float;in vec3 vn;in vec2 vt;out vec4 o;uniform sampler2D A,B;uniform vec3 col;uniform int mode;uniform float paper,dim;
+void main(){vec4 c;
+ if(mode==0)c=vec4(col,1.);
+ else if(mode==1)c=texture(A,vt);
+ else c=gl_FrontFacing?texture(A,vt):texture(B,vec2(1.-vt.x,vt.y));
+ vec3 nn=normalize(vn);float d=abs(dot(nn,normalize(vec3(-.35,.45,.82))));
+ float l=mix(.45+.65*d,.80+.24*d,paper);o=vec4(c.rgb*min(l,1.04)*dim,1.);}`));
+gl.linkProgram(prog);gl.useProgram(prog);
+const U={};for(const k of['P','A','B','col','mode','paper','dim'])U[k]=gl.getUniformLocation(prog,k);
+gl.uniform1f(U.dim,1);gl.uniform1i(U.A,0);gl.uniform1i(U.B,1);
+const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+for(const[name,size,off]of[['p',3,0],['n',3,12],['t',2,24]]){const a=gl.getAttribLocation(prog,name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,size,gl.FLOAT,false,32,off)}
+gl.enable(gl.DEPTH_TEST);
+const aniso=gl.getExtension('EXT_texture_filter_anisotropic');
+function tex(canvas){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,canvas);gl.generateMipmap(gl.TEXTURE_2D);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ if(aniso)gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,8);return t}
+function mk(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]}
+
+/* ---------- printing ---------- */
+function wrap(x,text,max){const out=[];let line='';for(const w of text.split(' ')){const q=line?line+' '+w:w;if(x.measureText(q).width>max&&line){out.push(line);line=w}else line=q}out.push(line);return out}
+function paperBase(x,side){x.fillStyle='#1c1530';x.fillRect(0,0,1000,1420);
+ const g=x.createLinearGradient(side?1000:0,0,side?860:140,0);g.addColorStop(0,'rgba(0,0,0,.55)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,1000,1420)}
+function textPage(v,i){const[c,x]=mk(1000,1420),[title,,paras,tip]=VOLS[v].s[i];x.direction='rtl';x.textAlign='right';
+ let size=48,layout;
+ for(;;size-=2){paperBase(x,0);x.font=`800 58px Cairo, sans-serif`;const head=wrap(x,title,840);x.font=`${size}px Amiri, serif`;const body=paras.map(p=>wrap(x,p,810));
+  x.font=`700 ${size}px Amiri, serif`;const note=wrap(x,tip,780);
+  const need=190+head.length*84+body.reduce((a,l)=>a+l.length*size*1.6+28,0)+note.length*size*1.55+110;layout={head,body,note};if(need<1340||size<=30)break}
+ let y=160;x.fillStyle='#d4af37';x.font=`800 58px Cairo, sans-serif`;for(const l of layout.head){x.fillText(l,920,y);y+=84}
+ x.fillRect(720,y-48,200,7);y+=40;
+ x.font=`${size}px Amiri, serif`;x.fillStyle='#f1ead8';
+ for(const p of layout.body){x.fillRect(903,y-size*.38,13,13);for(const l of p){x.fillText(l,882,y);y+=size*1.6}y+=28}
+ const bh=layout.note.length*size*1.55+50;y+=6;x.fillStyle='rgba(212,175,55,.14)';x.fillRect(70,y-size,860,bh);x.fillStyle='#d4af37';x.fillRect(920,y-size,10,bh);
+ x.font=`700 ${size}px Amiri, serif`;y+=20;for(const l of layout.note){x.fillText(l,885,y);y+=size*1.55}
+ x.textAlign='center';x.font='34px Cairo, sans-serif';x.fillStyle='#b8ae90';x.fillText(String(i*2+1),500,1370);return c}
+function art(x,kind,col,extra){
+ const gold='#d4af37',ink='#e9dfc0',pale='#342955';x.lineWidth=16;x.lineCap='round';x.lineJoin='round';x.strokeStyle=ink;
+ const R=(a,b,w,h,f,r=18)=>{x.beginPath();x.roundRect(a,b,w,h,r);x.fillStyle=f;x.fill();x.stroke()};
+ const C=(a,b,r,f)=>{x.beginPath();x.arc(a,b,r,0,7);x.fillStyle=f;x.fill();x.stroke()};
+ const L=(...p)=>{x.beginPath();x.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)x.lineTo(p[i],p[i+1]);x.stroke()};
+ const T=(s,a,b,sz=56,f=ink)=>{x.fillStyle=f;x.font=`800 ${sz}px Cairo, sans-serif`;x.textAlign='center';x.direction='rtl';x.fillText(s,a,b)};
+ const shield=(a,b,s,f)=>{x.beginPath();x.moveTo(a,b-260*s);x.quadraticCurveTo(a+110*s,b-190*s,a+230*s,b-190*s);x.quadraticCurveTo(a+220*s,b+150*s,a,b+270*s);x.quadraticCurveTo(a-220*s,b+150*s,a-230*s,b-190*s);x.quadraticCurveTo(a-110*s,b-190*s,a,b-260*s);x.fillStyle=f;x.fill();x.stroke()};
+ if(kind==='owner'){C(500,700,300,'#140f22');C(500,700,255,'#1c1530');T('مدارك',500,720,130,gold);T('AI',500,860,90,ink)}
+ if(kind==='phone'){R(300,330,400,760,'#140f22',60);R(335,420,330,560,pale,20);L(450,375,550,375);C(500,1035,26,gold);shield(500,690,.45,gold)}
+ if(kind==='flow'){extra.forEach((t,i)=>{const y=290+i*240;if(i<3){x.strokeStyle=gold;L(500,y+130,500,y+225);L(470,y+195,500,y+225,530,y+195);x.strokeStyle=ink}R(260,y,480,130,i%2?col:pale,30);T(t,500,y+88)})}
+ if(kind==='chat'){R(150,370,560,260,pale,50);for(let i=0;i<3;i++)C(310+i*120,500,28,gold);R(290,740,560,260,col,50);L(370,820,770,820);L(470,910,770,910)}
+ if(kind==='term'){R(110,400,780,640,'#141414',30);L(110,510,890,510);for(let i=0;i<3;i++)C(180+i*65,455,18,[col,gold,pale][i]);x.direction='ltr';x.textAlign='left';x.font='600 46px monospace';extra.forEach((t,i)=>{x.fillStyle=i%2?gold:ink;x.fillText(t,155,620+i*110)})}
+ if(kind==='wall3'){[['JavaScript',col],['CSS',gold],['HTML',pale]].forEach(([t,f],i)=>{R(220+i*30,390+i*230,560-i*60,190,f);T(t,500,510+i*230,60,i===1?'#1c1530':ink)})}
+ if(kind==='search'){C(430,610,230,pale);x.strokeStyle=gold;x.lineWidth=60;L(600,790,800,1010);x.lineWidth=16;x.strokeStyle=ink;x.direction='ltr';T('01 10',430,590,70);T('1101',430,690,70)}
+ if(kind==='shield'){shield(500,700,1.2,col);x.strokeStyle='#1c1530';x.lineWidth=46;L(380,700,470,800,640,590)}
+ if(kind==='triad'){L(500,400,230,900,770,900,500,400);C(500,400,125,col);C(770,900,125,gold);C(230,900,125,pale);T('السرية',500,420,52,'#fff');T('السلامة',770,920,52,'#1c1530');T('التوافر',230,920,52)}
+ if(kind==='key'){C(650,570,180,gold);C(650,570,65,'#1c1530');x.lineWidth=56;x.strokeStyle=gold;L(520,700,250,970);L(330,890,410,970);L(255,965,325,1035);x.lineWidth=16;x.strokeStyle=ink;R(200,1090,600,100,pale);T('••••••••••••',500,1160)}
+ if(kind==='lock'){x.lineWidth=56;x.beginPath();x.arc(500,590,160,Math.PI,0);x.lineTo(660,700);x.moveTo(340,590);x.lineTo(340,700);x.stroke();x.lineWidth=16;R(260,680,480,400,col,40);C(500,830,55,gold);x.lineWidth=44;x.strokeStyle=gold;L(500,860,500,960);x.strokeStyle=ink;T('A7f#9xQ…',500,1200,60)}
+ if(kind==='hook'){R(200,720,600,370,pale);L(210,735,500,940,790,735);x.strokeStyle=col;x.lineWidth=30;L(560,250,560,620);x.beginPath();x.arc(470,620,90,0,Math.PI);x.stroke();L(380,620,420,560);C(560,250,26,gold)}
+ if(kind==='bug'){for(const d of[-1,1])for(const k of[-110,10,130]){L(500+d*140,720+k,500+d*290,680+k*1.45)}L(440,480,370,350);L(560,480,630,350);C(500,510,100,ink);x.beginPath();x.ellipse(500,760,180,240,0,0,7);x.fillStyle=col;x.fill();x.stroke();L(500,530,500,990);C(420,700,35,gold);C(590,820,35,gold)}
+ if(kind==='net'){const n=[[500,720],[230,450],[770,450],[190,960],[810,960],[500,1130]];for(let i=1;i<6;i++)L(500,720,...n[i]);n.forEach(([a,b],i)=>i&&C(a,b,75,i===2?col:pale));C(500,720,120,gold);T('!',770,475,80,'#fff')}
+ if(kind==='code'){R(130,400,740,640,'#1b1b1b',30);L(130,510,870,510);for(let i=0;i<3;i++)C(200+i*65,455,18,[col,gold,pale][i]);x.direction='ltr';x.textAlign='left';x.font='600 54px monospace';[["name = input()",'#e7d9b6'],["' OR '1'='1",'#ff8a7a'],["<script>…",'#ff8a7a'],["WHERE id = ?",'#9ed39a']].forEach(([s,f],i)=>{x.fillStyle=f;x.fillText(s,200,620+i*110)})}
+ if(kind==='wall'){[['الشبكة',460,col],['الجهاز',350,gold],['التطبيق',240,pale],['البيانات',130,'#1c1530']].forEach(([s,r,f],i)=>{C(500,760,r,f);T(s,500,760-r+(i===3?148:78),46,i===1?'#1c1530':ink)})}
+ if(kind==='backup'){for(const[a,b,s]of[[130,430,'نسخة 1'],[560,430,'نسخة 2']]){R(a,b,310,300,pale);R(a+75,b,160,90,col,8);T(s,a+155,b+210)}x.beginPath();for(const[a,b,r]of[[400,1000,100],[520,940,140],[640,1010,95]]){x.moveTo(a+r,b);x.arc(a,b,r,0,7)}x.fillStyle=gold;x.stroke();x.fill();x.fillRect(400,1000,240,100);T('خارج المكان',515,1035,50);T('\u20663 - 2 - 1\u2069',500,1240,90,col)}
+ if(kind==='ai'){for(let i=0;i<4;i++){const q=380+i*80;L(q,450,q,540);L(q,900,q,990);L(230,600+i*80,320,600+i*80);L(680,600+i*80,770,600+i*80)}R(300,520,400,400,col,40);R(390,610,220,220,gold);T('AI',500,755,100)}
+ if(kind==='path'){x.setLineDash([30,34]);x.beginPath();x.moveTo(760,1130);x.bezierCurveTo(100,1050,900,720,300,620);x.bezierCurveTo(150,560,420,450,560,420);x.stroke();x.setLineDash([]);for(const[a,b,s]of[[760,1130,'الشبكات'],[520,890,'لينكس'],[300,620,'المختبرات']]){C(a,b,40,gold);T(s,a,b-65)}L(560,420,560,230);R(560,230,190,120,col,6)}
+}
+function artPage(v,i){const[c,x]=mk(1000,1420);paperBase(x,1);x.strokeStyle='#d4af37';x.lineWidth=4;x.strokeRect(70,90,860,1220);
+ art(x,VOLS[v].s[i][1],'#8c7326',VOLS[v].s[i][4]);x.direction='rtl';x.textAlign='center';x.fillStyle='#b8ae90';x.font='800 40px Cairo, sans-serif';x.fillText(VOLS[v].t,500,185);x.font='34px Cairo, sans-serif';x.fillText(String(i*2+2),500,1370);return c}
+const cache=new Map();
+function page(v,i,left){const k=v+':'+i+':'+(left?1:0);let t=cache.get(k);if(!t){t=tex((left?artPage:textPage)(v,i));cache.set(k,t)}return t}
+function prune(){for(const[k,t]of cache){const[v,i]=k.split(':').map(Number);if(S.book&&v===S.book.v&&i===S.spread)continue;gl.deleteTexture(t);cache.delete(k)}}
+
+function spineTex(label,color,num){const[c,x]=mk(500,1420);x.fillStyle=color;x.fillRect(0,0,500,1420);x.fillStyle='#d4af37';for(const y of[70,100,1310,1340])x.fillRect(0,y,500,14);
+ if(label){x.save();x.translate(250,760);x.rotate(-Math.PI/2);x.direction='rtl';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#d4af37';x.font='800 128px Cairo, sans-serif';x.fillText(label,0,0,960);x.restore();x.textAlign='center';x.font='800 80px Cairo, sans-serif';x.fillStyle='#d4af37';x.fillText(String(num),250,230)}return tex(c)}
+
+/* ---------- geometry ---------- */
+const W=1,H=1.42,T=.5,ROW=1.64,ROWS=Math.ceil(VOLS.length/3);
+function draw(data,{color=[1,1,1],a=null,b=null,paper=0}={}){gl.uniform3fv(U.col,color);gl.uniform1f(U.paper,paper);gl.uniform1i(U.mode,b?2:a?1:0);
+ if(a){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,a)}if(b){gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,b)}
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STREAM_DRAW);gl.drawArrays(gl.TRIANGLES,0,data.length/8)}
+function quad(f,q,uv=[[0,0],[1,0],[1,1],[0,1]]){const p=q.map(f),u=p[1].map((v,i)=>v-p[0][i]),w=p[3].map((v,i)=>v-p[0][i]);
+ const n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],l=Math.hypot(...n)||1,o=[];
+ for(const i of[0,1,2,0,2,3])o.push(...p[i],n[0]/l,n[1]/l,n[2]/l,...uv[i]);return o}
+function box(f,x0,x1,y0,y1,z0,z1,opt){const F=[[[x0,y1,z1],[x1,y1,z1],[x1,y0,z1],[x0,y0,z1]],[[x0,y1,z0],[x1,y1,z0],[x1,y0,z0],[x0,y0,z0]],[[x0,y1,z0],[x0,y1,z1],[x0,y0,z1],[x0,y0,z0]],[[x1,y1,z0],[x1,y1,z1],[x1,y0,z1],[x1,y0,z0]],[[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]],[[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]]];
+ draw(F.flatMap(q=>quad(f,q)),opt)}
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+const id=p=>p;
+
+/* ---------- state ---------- */
+let saved={};try{saved=JSON.parse(localStorage.getItem('madarikbooks3')||'{}')||{}}catch(e){}
+const books=VOLS.map((d,v)=>({v,x:(1-v%3)*.515,y:((Math.ceil(VOLS.length/3)-1)/2-Math.floor(v/3))*1.64,spine:null}));
+const S={book:null,phase:'shelf',k:0,spread:0,want:0,turn:null,side:'r',full:false,queued:null,rev:0};
+const SHELF_Y=0;
+const len=v=>VOLS[v].s.length;
+const ease=t=>t*t*(3-2*t),mix=(a,b,t)=>a+(b-a)*t;
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const bookmark=v=>clamp(saved[v]|0,0,VOLS[v].s.length-1);
+function save(){saved[S.book.v]=S.spread;try{localStorage.setItem('madarikbooks3',JSON.stringify(saved))}catch(e){}}
+
+function open(v){if(S.phase!=='shelf'){if(S.book&&S.book.v!==v){S.queued=v;close(true)}return}
+ S.rev++;S.book=books[v];S.spread=S.want=bookmark(v);S.side='r';S.phase='opening';S.k=0;S.turn=null;fillToc();ui();save()}
+function close(keepQueue){if(!keepQueue)S.queued=null;if(S.phase==='shelf'||S.phase==='closing')return;
+ if(S.turn){S.spread=S.turn.to;S.turn=null;save()}S.want=S.spread;S.phase='closing';ui()}
+function single(){return !S.full&&innerWidth/innerHeight<.85}
+function step(d){if(S.phase!=='open')return;
+ if(single()&&!S.turn){if(d>0&&S.side==='r'){S.side='l';return ui()}if(d<0&&S.side==='l'){S.side='r';return ui()}}
+ go(S.want+d,d)}
+function go(i,d){if(S.phase!=='open')return;i=clamp(i,0,len(S.book.v)-1);if(i===S.want)return;S.want=i;S.side=d<0&&single()?'l':'r';ui()}
+function advance(){if(S.turn||S.phase!=='open'||S.want===S.spread)return;const d=Math.sign(S.want-S.spread);S.turn={from:S.spread,to:S.spread+d,d,t:0};ui()}
+
+function ui(){const reading=S.phase!=='shelf';$('shelfNav').hidden=reading;$('readNav').hidden=!reading;
+ if(!reading){$('status').textContent='اضغط على مجلد لسحبه من الرف';return}
+ const v=S.book.v,d=VOLS[v],i=S.want,s=d.s[i];
+ $('status').textContent=`المجلد ${v+1}: ${d.t} · الموضوع ${i+1} من ${len(v)}`;
+ $('prev').disabled=i===0&&(!single()||S.side==='r');$('next').disabled=i===len(v)-1&&(!single()||S.side==='l');
+ $('toc').value=i;$('vol').value=v;$('zoom').textContent=S.full?'صفحة واحدة':'الصفحتان';$('zoom').hidden=innerWidth/innerHeight>=.85;
+ $('live').textContent=[s[0],...s[2],s[3]].join(' ')}
+function fillToc(){$('toc').replaceChildren(...VOLS[S.book.v].s.map((s,i)=>new Option(s[0],i)))}
+
+/* ---------- camera ---------- */
+const FOV=32*Math.PI/180,cam={x:0,y:0,d:6};
+function target(){const a=cv.width/cv.height;let w,h,x=0;
+ if(S.phase==='shelf'||S.phase==='closing'){const top=72,bot=68,H0=cv.clientHeight,ppu=Math.min((H0-top-bot)/(ROWS*ROW+.15),cv.clientWidth/2.3);return{x:0,y:(top-bot)/2/ppu,d:H0/ppu/(2*Math.tan(FOV/2))}}
+ if(S.phase==='shelf'||S.phase==='closing'){w=2.35;h=ROWS*ROW+1.35}
+ else if(single()){w=1.04;h=1.9;x=S.side==='r'?.5:-.5;if(S.turn)x=0,w=1.5}
+ else{w=2.14;h=1.95}
+ const k=2*Math.tan(FOV/2);return{x,y:S.phase==="shelf"||S.phase==="closing"?-.34:single()?-.13:0,d:Math.max(h/k,w/(k*a))+(S.phase==='open'||S.phase==='opening'?.9:0)}}
+let proj;
+function matrix(){const f=1/Math.tan(FOV/2),a=cv.width/cv.height,N=.1,F=60,A=(F+N)/(N-F),B=2*F*N/(N-F);
+ return new Float32Array([f/a,0,0,0, 0,f,0,0, 0,0,A,-1, -cam.x*f/a,-cam.y*f,-cam.d*A+B,cam.d])}
+function screen(p){const z=cam.d-p[2],f=1/Math.tan(FOV/2),h=cv.clientHeight,w=cv.clientWidth;return[w/2+(p[0]-cam.x)*f/z*h/2,h/2-(p[1]-cam.y)*f/z*h/2]}
+
+/* ---------- the leaf: same integration as the skill's turnLeaf ---------- */
+function leaf(t,z0,a,b,f){const nx=40,curl=.82*Math.sin(Math.PI*t),pts=[[0,0]];let x=0,z=0;
+ for(let i=1;i<=nx;i++){const u=(i-.5)/nx,g=Math.PI*t+curl*(.5-u);x+=Math.cos(g)*.96/nx;z+=Math.sin(g)*.96/nx;pts.push([x,z])}
+ const o=[];for(let i=0;i<nx;i++){const[x1,a1]=pts[i],[x2,a2]=pts[i+1],u1=i/nx,u2=(i+1)/nx,h=(H-.08)/2;
+  const dx=x2-x1,dz=a2-a1,l=Math.hypot(dx,dz),N=[-dz/l,0,dx/l];
+  const tl=[x1,h,z0+a1,u1,0],bl=[x1,-h,z0+a1,u1,1],tr=[x2,h,z0+a2,u2,0],br=[x2,-h,z0+a2,u2,1];
+  for(const q of[tl,bl,tr,tr,bl,br])o.push(...f(q.slice(0,3)),...N,q[3],q[4])}
+ draw(o,{a,b,paper:1})}
+
+/* ---------- drawing ---------- */
+function drawBook(bk){
+ const active=S.book===bk,k=active?S.k:0;
+ gl.uniform1f(U.dim,!active&&S.book?1-.65*ease(clamp(S.k)):1);
+ const pull=ease(clamp(k/.25)),fly=ease(clamp((k-.25)/.4)),o=ease(clamp((k-.6)/.4));
+ const px=mix(bk.x,0,fly),py=mix(bk.y,0,fly),pz=mix(mix(0,1.15,pull),.9,fly);
+ const at=p=>[p[0]+px,p[1]+py,p[2]+pz];
+ const col=rgb(VOLS[bk.v].c),paperCol=[.55,.47,.22];
+ const sh=active?S.spread:bookmark(bk.v),tr=active?S.turn:null;
+ const read=(tr?mix(tr.from,tr.to,tr.t):sh)/(len(bk.v)-1);
+ const thick={r:mix(T/2-.025,.02+.05*read,o),l:mix(T/2-.025,.07-.05*read,o)};
+ for(const side of['r','l']){
+  const r=side==='r',ang=r?mix(-Math.PI/2,0,o):mix(Math.PI*1.5,Math.PI,o),hx=(r?-1:1)*T/2*(1-o);
+  const c=Math.cos(ang),s=Math.sin(ang),nx=r?-s:s,nz=r?c:-c;
+  const f=([u,v,w])=>at([hx+u*c+w*nx,v,u*s+w*nz]);
+  box(f,0,W,-H/2,H/2,-.025,0,{color:col});
+  box(f,0,.96,-H/2+.04,H/2-.04,0,thick[side],{color:paperCol,paper:1});
+  if(active&&o>0){let i=sh;if(tr)i=r?(tr.d>0?tr.from:tr.to):(tr.d>0?tr.to:tr.from);
+   const h=H/2-.04,z=thick[side]+.002,m=r?[0,1]:[1,0];
+   draw(quad(f,[[0,h,z],[.96,h,z],[.96,-h,z],[0,-h,z]],[[m[0],0],[m[1],0],[m[1],1],[m[0],1]]),{a:page(bk.v,i,!r),paper:1})}
+ }
+ // spine
+ const half=mix(T/2+.001,.03,o),z=mix(0,-.035,o);
+ box(at,-half,half,-H/2,H/2,z-.025,z,{color:col});
+ if(o<.6)draw(quad(at,[[-half,H/2,z+.003],[half,H/2,z+.003],[half,-H/2,z+.003],[-half,-H/2,z+.003]]),{a:bk.spine});
+ // forward in an Arabic book: the left leaf travels to the right
+ if(tr){const e=ease(tr.t),t=tr.d>0?1-e:e;
+  const right=page(bk.v,tr.d>0?tr.to:tr.from,false),left=page(bk.v,tr.d>0?tr.from:tr.to,true);
+  leaf(t,Math.max(thick.r,thick.l)+.005,right,left,at)}
+}
+const DECOR=[[-1.06,1.18,.11,'#5b4a68'],[-.9,1.32,.14,'#8c7326'],[.9,1.24,.14,'#3b3563'],[1.06,1.34,.11,'#6b5a24']].map(([x,h,w,c])=>({x,h,w,c,t:null}));
+function render(){
+ const dpr=Math.min(devicePixelRatio||1,2),w=Math.round(cv.clientWidth*dpr),h=Math.round(cv.clientHeight*dpr);
+ if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+ gl.viewport(0,0,w,h);gl.clearColor(.11,.082,.188,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.uniformMatrix4fv(U.P,false,matrix());
+ const dim=1-.6*ease(clamp(S.book?S.k:0)),C=c=>c.map(v=>v*dim);
+ box(id,-7,7,-7,7,-1.4,-1.3,{color:C([.11,.082,.188])});
+ for(let r=0;r<=ROWS;r++){const y=(ROWS/2-r)*ROW-.1;box(id,-1.18,1.18,y,y+.09,-1.3,.06,{color:C([.27,.21,.40])});box(id,-1.18,1.18,y+.035,y+.055,.06,.065,{color:C([.83,.69,.22])})}
+ for(let r=0;r<ROWS;r++){const base=((ROWS-1)/2-r)*ROW-H/2;for(const d of DECOR)box(id,d.x-d.w/2,d.x+d.w/2,base,base+d.h,-1,-.04,{color:C(rgb(d.c))})}
+ for(const bk of books)drawBook(bk);
+ gl.uniform1f(U.dim,1);
+}
+let last=0;
+function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
+ if(S.phase==='opening'){S.k=reduced?1:Math.min(1,S.k+dt/1.4);if(S.k===1){S.phase='open';ui()}}
+ else if(S.phase==='closing'){S.k=reduced?0:Math.max(0,S.k-dt/1.1);if(S.k===0){S.phase='shelf';S.book=null;prune();ui();if(S.queued!==null){const v=S.queued;S.queued=null;open(v)}}}
+ if(S.turn){S.turn.t=reduced?1:Math.min(1,S.turn.t+dt/.65);if(S.turn.t===1){S.spread=S.turn.to;S.turn=null;save();prune();ui()}}
+ advance();
+ const g=target(),m=reduced?1:1-Math.exp(-dt*9);for(const k of['x','y','d'])cam[k]=mix(cam[k],g[k],m);
+ render();requestAnimationFrame(frame)}
+
+/* ---------- input ---------- */
+const pick=document.createElement('select');pick.setAttribute('aria-label','اختر مجلداً');pick.add(new Option('اختر مجلداً…',''));
+VOLS.forEach((d,v)=>{pick.add(new Option(`${v+1}. ${d.t}`,v));$('vol').append(new Option(`المجلد ${v+1}`,v))});
+pick.onchange=()=>{if(pick.value!=='')open(+pick.value);pick.value=''};$('shelfNav').append(pick);
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('close').onclick=()=>close();
+$('toc').onchange=e=>{const i=+e.target.value;go(i,1)};$('vol').onchange=e=>open(+e.target.value);
+$('zoom').onclick=()=>{S.full=!S.full;ui()};
+addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;if(e.key==='ArrowLeft')step(1);if(e.key==='ArrowRight')step(-1);if(e.key==='Escape')close()});
+let down=null;
+cv.onpointerdown=e=>down=[e.clientX,e.clientY];
+cv.onpointerup=e=>{if(!down)return;const dx=e.clientX-down[0],dy=e.clientY-down[1];down=null;
+ if(S.phase==='shelf'){if(Math.hypot(dx,dy)>12)return;for(const b of books){const[a,t]=screen([b.x-T/2,b.y+H/2,0]),[c,d]=screen([b.x+T/2,b.y-H/2,0]);if(e.clientX>=a&&e.clientX<=c&&e.clientY>=t&&e.clientY<=d)return open(b.v)}return}
+ if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy))step(dx>0?1:-1);
+ else if(Math.hypot(dx,dy)<10&&!single())step(e.clientX<innerWidth/2?1:-1)};
+addEventListener('resize',()=>ui());
+
+/* ---------- boot ---------- */
+(async()=>{try{await Promise.race([Promise.all([document.fonts.load('48px Amiri','أمن'),document.fonts.load('700 48px Amiri','أمن'),document.fonts.load('800 58px Cairo','أمن')]),new Promise(r=>setTimeout(r,2500))])}catch(e){}
+ books.forEach(b=>b.spine=spineTex(VOLS[b.v].t,VOLS[b.v].c,b.v+1));
+ const start=d=>{if(d&&d.v!=null){open(d.v);S.spread=S.want=clamp(d.s|0,0,len(S.book.v)-1);ui()}requestAnimationFrame(frame)};
+ window.claude?.hot?.snapshot?.(()=>S.book&&S.phase!=='closing'?{v:S.book.v,s:S.spread}:{});
+ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data)})();
+window.__S=S;
+</script>
+</body>
+</html>
